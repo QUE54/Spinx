@@ -1,0 +1,783 @@
+<!doctype html>
+
+<html lang="th">  
+<head>  
+<meta charset="utf-8"/>  
+<meta name="viewport" content="width=device-width,initial-scale=1"/>  
+<title>Pixel Spiral Spinner</title>  
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+:root{
+  --bg:#071021; --panel:#0e1624; --accent:#ffd43b; --muted:#8fa6c2; --white:#e6eef8;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);display:flex;flex-direction:column;font-family:"Press Start 2P",monospace;}
+
+/* ---- header เรืองแสง ---- */
+header.neon-header{
+  text-align:center;
+  background:var(--panel);
+  border-bottom:4px solid var(--accent);
+  position:relative;
+  padding:10px 0 12px;
+  box-shadow:0 0 25px rgba(255,212,59,0.25),inset 0 0 15px rgba(255,212,59,0.1);
+  animation:headerGlow 2.2s ease-in-out infinite alternate;
+}
+header.neon-header .logo{
+  image-rendering:pixelated;
+  width:440px;
+  height:100px;
+  filter:drop-shadow(0 0 8px var(--accent)) drop-shadow(0 0 16px var(--accent));
+  transition:filter .25s;
+}
+header.neon-header:hover .logo{
+  filter:drop-shadow(0 0 14px var(--accent)) drop-shadow(0 0 28px var(--accent));
+}
+header .neon-bar{
+  position:absolute;bottom:0;left:0;width:100%;height:3px;
+  background:linear-gradient(90deg,rgba(255,212,59,0) 0%,#ffd43b 50%,rgba(255,212,59,0) 100%);
+  box-shadow:0 0 12px var(--accent),0 0 24px var(--accent);
+  animation:neonScan 1.2s linear infinite;
+}
+@keyframes neonScan{
+  0%{transform:translateX(-100%);}
+  100%{transform:translateX(100%);}
+}
+@keyframes headerGlow{
+  from{box-shadow:0 0 10px rgba(255,212,59,0.4),inset 0 0 10px rgba(255,212,59,0.1);}
+  to{box-shadow:0 0 25px rgba(255,212,59,0.8),inset 0 0 20px rgba(255,212,59,0.2);}
+}
+
+/* ---- layout ---- */
+.wrap{
+  flex:1;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;
+  gap:20px;padding:16px;max-width:1080px;margin:20px auto;
+}
+.panel{
+  background:var(--panel);
+  padding:16px;border:4px solid #061022;border-radius:8px;width:320px;
+  box-shadow:0 0 16px rgba(255,212,59,0.15);
+}
+.big{flex:1;min-width:360px;display:flex;flex-direction:column;align-items:center;padding:12px;}
+
+/* ---- text & inputs ---- */
+h1{font-size:13px;margin:0 0 10px;color:var(--accent);text-align:center;text-shadow:0 0 8px var(--accent);}
+label{font-size:11px;color:var(--muted);display:block;margin-bottom:6px}
+input[type=number],input[type=text],button,select{
+  font-family:inherit;font-size:11px;padding:8px;border-radius:6px;
+  border:2px solid #081427;background:#061428;color:var(--white);
+  box-shadow:0 0 6px rgba(255,255,255,0.05) inset;
+}
+button{cursor:pointer;transition:all .2s}
+.btn-primary{
+  background:var(--accent);color:#071029;border:2px solid #b78f2a;
+  box-shadow:0 0 8px var(--accent),0 0 18px rgba(255,212,59,0.3);
+}
+.btn-primary:hover{box-shadow:0 0 14px var(--accent),0 0 30px rgba(255,212,59,0.5);}
+.btn-ghost{
+  background:transparent;border:2px dashed #1a2a40;color:var(--muted);
+  text-shadow:0 0 4px rgba(255,255,255,0.2);
+}
+ul{padding:0;margin:6px 0 0;list-style:none;max-height:300px;overflow:auto}
+li{display:flex;gap:6px;align-items:center;padding:6px;background:#081827;
+  border:2px solid rgba(255,255,255,0.02);margin-bottom:6px;box-shadow:0 0 4px rgba(255,255,255,0.05);
+}
+li input{flex:1;padding:6px;border-radius:4px;border:1px solid #0b1b28;background:#061426;color:var(--white)}
+.row{display:flex;gap:8px;align-items:center}
+
+/* ---- stage ---- */
+.stage{
+  position:relative;width:100%;max-width:800px;aspect-ratio:1/1;
+  background:radial-gradient(circle at 50% 50%,#0a1428,#040915 80%);
+  padding:12px;border-radius:8px;border:4px solid #061022;
+  display:grid;place-items:center;margin:auto;
+  box-shadow:0 0 40px rgba(255,212,59,0.15),inset 0 0 30px rgba(255,212,59,0.05);
+}
+canvas#wheel,canvas#spiral{
+  position:absolute;inset:0;width:100%;height:100%;border-radius:50%;image-rendering:pixelated;
+  filter:drop-shadow(0 0 6px rgba(255,212,59,0.1)) drop-shadow(0 0 14px rgba(255,212,59,0.1));
+  transition:filter .3s;
+}
+.stage:hover canvas#spiral{filter:drop-shadow(0 0 10px rgba(255,212,59,0.3)) drop-shadow(0 0 25px rgba(255,212,59,0.3));}
+
+.status{
+  font-size:11px;color:#cfe8ff;text-align:center;margin-top:6px;display:none;text-shadow:0 0 6px #ffd43b;
+}
+.result{font-size:12px;color:var(--accent);margin-top:8px;text-align:center;text-shadow:0 0 10px var(--accent);}
+@media (max-width:900px){.big{width:100%;}.panel{width:90%;}.stage{max-width:360px;}}
+</style>
+</head>  
+<body>
+
+<header class="neon-header">
+  <img src="spinx.jpg" alt="SPIN X Logo" class="logo">
+  <span class="neon-bar"></span>
+</header>
+
+<style>
+.neon-header {
+  text-align:center;
+  background:var(--panel);
+  border-bottom:4px solid #ffd43b;
+  position:relative;
+  overflow:hidden;
+  padding:10px 0 12px;
+  box-shadow:0 0 20px rgba(255,212,59,0.2);
+  animation:headerGlow 2s ease-in-out infinite alternate;
+}
+.neon-header .logo {
+  image-rendering:pixelated;
+  display:block;
+  margin:auto;
+  filter:drop-shadow(0 0 6px #ffd43b) drop-shadow(0 0 12px #ffd43b);
+  transition:filter .3s;
+}
+.neon-header:hover .logo {
+  filter:drop-shadow(0 0 12px #ffd43b) drop-shadow(0 0 24px #ffd43b);
+}
+.neon-bar {
+  position:absolute;
+  bottom:0;
+  left:0;
+  width:100%;
+  height:3px;
+  background:linear-gradient(90deg, rgba(255,212,59,0) 0%, #ffd43b 50%, rgba(255,212,59,0) 100%);
+  box-shadow:0 0 10px #ffd43b, 0 0 20px #ffd43b;
+  animation:neonScan 1.2s linear infinite;
+}
+@keyframes neonScan {
+  0% { transform:translateX(-100%); }
+  100% { transform:translateX(100%); }
+}
+@keyframes headerGlow {
+  from { box-shadow:0 0 8px rgba(255,212,59,0.4), 0 0 20px rgba(255,212,59,0.1); }
+  to { box-shadow:0 0 18px rgba(255,212,59,0.7), 0 0 30px rgba(255,212,59,0.4); }
+}
+</style>
+  <div class="wrap">  
+    <div class="panel">  
+      <label>จำนวนช่อง (1–50)</label>  
+      <div class="row">  
+        <input id="slotCount" type="number" min="1" max="50" value="30"/>  
+        <button id="makeSlots" class="btn-primary">สร้าง</button>  
+      </div>  <label style="margin-top:10px">ชื่อช่อง (แก้ได้ก่อนกดไปหน้าวงล้อ)</label>  
+  <ul id="slotList"></ul>  
+      <br>
+  <div class="row" style="margin-top:8px">  
+    <button id="goBtn" class="btn-primary" disabled>ไปหน้าวงล้อ</button>  
+    <button id="clearBtn" class="btn-ghost">ล้าง</button>  
+  </div>  
+</div>  
+
+<div class="big">  
+  <div id="stage" class="stage" style="display:none">
+  <canvas id="wheel" width="1600" height="1600"></canvas>
+  <canvas id="spiral" width="1600" height="1600"></canvas>
+</div>
+<div id="status" class="status">พร้อม</div>
+  <br>
+  <div class="controls">  
+    <button id="spinBtn" class="btn-primary" style="display:none">หมุนเกลียว</button>  
+    <button id="backBtn" class="btn-ghost" style="display:none">แก้ชื่อ</button>  
+  </div>  
+
+  <div class="result" id="resultBox"></div>  
+</div>
+
+  </div>  <script>  
+/* ---------- state ---------- */  
+const slotCountInput = document.getElementById('slotCount');  
+const makeSlotsBtn = document.getElementById('makeSlots');  
+const slotListEl = document.getElementById('slotList');  
+const goBtn = document.getElementById('goBtn');  
+const clearBtn = document.getElementById('clearBtn');  
+  
+const stage = document.getElementById('stage');  
+const wheelCanvas = document.getElementById('wheel');  
+const spiralCanvas = document.getElementById('spiral');  
+const ctxWheel = wheelCanvas.getContext('2d');  
+const ctxSpiral = spiralCanvas.getContext('2d');  
+const spinBtn = document.getElementById('spinBtn');  
+const backBtn = document.getElementById('backBtn');  
+const statusEl = document.getElementById('status');  
+const resultBox = document.getElementById('resultBox');  
+  
+let slots = []; // {name}  
+let animId = null;  
+let globalAngle = 0; // degrees, 0 at top, increases clockwise  
+let spinning = false;  
+  
+/* ---------- helpers ---------- */  
+const clamp = (n,a,b)=>Math.max(a,Math.min(b,n));  
+const deg2rad = d => d*Math.PI/180;  
+const rad2deg = r => r*180/Math.PI;  
+const rand = (min,max)=>Math.random()*(max-min)+min;  
+const norm360 = a => ((a%360)+360)%360;  
+function easeOutCubic(t){ return 1 - Math.pow(1 - t, 3); }  
+  
+/* ---------- slot UI ---------- */  
+makeSlotsBtn.addEventListener('click', ()=>{  
+  const v = parseInt(slotCountInput.value);  
+  if(!v || v<1 || v>50){ alert('กรุณาใส่ 1..50'); return; }  
+  slots = new Array(v).fill(0).map((_,i)=>({name:` ${i+1}`}));  
+  renderSlotInputs();  
+});  
+  
+function renderSlotInputs(){  
+  slotListEl.innerHTML = '';  
+  slots.forEach((s,i)=>{  
+    const li = document.createElement('li');  
+    li.innerHTML = `
+      <input data-i="${i}" value="${s.name}"/>
+      <button data-del="${i}" title="ลบ">DEL</button>
+      <button data-up="${i}" title="เลื่อนขึ้น">▲</button>
+      <button data-down="${i}" title="เลื่อนลง">▼</button>
+    `;  
+    slotListEl.appendChild(li);  
+  });  
+  goBtn.disabled = slots.length===0;  
+}  
+
+slotListEl.addEventListener('click', e => {
+  const del = e.target.dataset.del;
+  if (del !== undefined) {
+    const idx = +del;
+    if(stage.style.display === 'none'){
+      // หน้าแก้ไข ลบตรง ๆ
+      slots.splice(idx,1);
+      renderSlotInputs();
+      drawWheelStatic();
+      drawSpiralStatic();
+    } else {
+      // หน้า stage: แสดง popup confirm
+      showDeleteConfirm(slots[idx], ()=>{
+        const currentIdx = slots.indexOf(slots[idx]);
+        if(currentIdx !== -1){
+          slots.splice(currentIdx,1);
+          renderSlotInputs();
+          drawWheelStatic();
+          drawSpiralStatic();
+        }
+      });
+    }
+  }
+});
+
+clearBtn.addEventListener('click', ()=>{ 
+  if(confirm('ต้องการล้างรายการทั้งหมดหรือไม่?')){
+    slots=[]; 
+    slotListEl.innerHTML=''; 
+    goBtn.disabled=true; 
+  }
+});
+  
+/* ---------- build wheel ---------- */  
+goBtn.addEventListener('click', ()=>{  
+  if(slots.length===0){ alert('ต้องมีช่องก่อน'); return; }  
+  document.querySelector('.panel').style.display='none';  
+  stage.style.display='grid';  
+  spinBtn.style.display = 'inline-block';
+  spinBtn.disabled = false;  
+  backBtn.style.display = 'inline-block';  
+  drawWheelStatic();  
+  drawSpiralStatic(); // initial spiral drawn (static)  
+
+  statusEl.style.display = 'block'; // <-- เพิ่มตรงนี้
+  statusEl.textContent = 'พร้อม — กด "หมุนเกลียว"';  
+  resultBox.textContent='';  
+});
+  
+backBtn.addEventListener('click', ()=>{  
+  stage.style.display='none';  
+  document.querySelector('.panel').style.display='block';  
+  backBtn.style.display='none';  
+  spinBtn.disabled = true;  
+});  
+  
+/* ---------- draw wheel (static) ---------- */  
+function drawWheelStatic(){  
+  const W = wheelCanvas.width, H = wheelCanvas.height;  
+  ctxWheel.setTransform(1,0,0,1,0,0);  
+  ctxWheel.clearRect(0,0,W,H);  
+  ctxWheel.imageSmoothingEnabled = false;  
+  const cx = W/2, cy = H/2;  
+  const radius = Math.min(W,H)/2 - 20;  
+  const sectorDeg = 360/slots.length;  
+
+  // background
+  ctxWheel.fillStyle = '#06102a';  
+  ctxWheel.fillRect(0,0,W,H);  
+
+  for(let i=0;i<slots.length;i++){  
+    const start = deg2rad(-90 + i*sectorDeg);  
+    const end = deg2rad(-90 + (i+1)*sectorDeg);  
+
+    ctxWheel.beginPath();  
+    ctxWheel.moveTo(cx,cy);  
+    ctxWheel.arc(cx,cy,radius,start,end);  
+    ctxWheel.closePath();  
+    ctxWheel.fillStyle = i%2 ? '#113049' : '#0b2b3f';  
+    ctxWheel.fill();  
+    ctxWheel.strokeStyle = '#041726';  
+    ctxWheel.lineWidth = 3;  
+    ctxWheel.stroke();  
+
+    // label: ปรับ font ตามจำนวนช่อง
+    ctxWheel.save();  
+    ctxWheel.translate(cx,cy);  
+    const mid = (start+end)/2;  
+    const tx = Math.cos(mid)*(radius-40);  
+    const ty = Math.sin(mid)*(radius-40);  
+    ctxWheel.translate(tx,ty);  
+    let rot = mid;  
+    if(Math.cos(mid) < -0.2) rot += Math.PI;  
+    ctxWheel.rotate(rot);  
+    ctxWheel.fillStyle = '#dff6ff';  
+
+    // ปรับ font size ตามจำนวนช่อง (เยอะ -> เล็ก)
+    const maxFont = Math.floor(radius*0.08); // ฟอนต์ใหญ่สุด
+    const minFont = 8;                        // ฟอนต์เล็กสุด
+    const fontSize = Math.max(minFont, Math.floor(maxFont * Math.min(1, 10/slots.length)));
+    ctxWheel.font = `${fontSize}px "Press Start 2P", monospace`;  
+
+    ctxWheel.textAlign = 'center';  
+    ctxWheel.textBaseline = 'middle';  
+    let name = slots[i].name;  
+    if(name.length > 14) name = name.slice(0,13) + '…';  
+    ctxWheel.fillText(name,0,0);  
+    ctxWheel.restore();  
+  }  
+
+  // center badge
+  ctxWheel.beginPath();  
+  ctxWheel.arc(cx,cy,40,0,Math.PI*2);  
+  ctxWheel.fillStyle = '#081a2a';  
+  ctxWheel.fill();  
+  ctxWheel.lineWidth = 3;  
+  ctxWheel.strokeStyle = '#052034';  
+  ctxWheel.stroke();  
+}
+  
+/* ---------- draw spiral static image (transparent bg) ---------- */  
+function drawSpiralStatic(){  
+  const W = spiralCanvas.width, H = spiralCanvas.height;  
+  ctxSpiral.setTransform(1,0,0,1,0,0);  
+  ctxSpiral.clearRect(0,0,W,H);  
+  ctxSpiral.imageSmoothingEnabled = false;  
+  
+  const cx = W / 2;  
+  const cy = H / 2;  
+  const maxRadius = Math.min(W, H) / 2 - 120; // ลดความยาวเกลียวลง  
+  
+  // จำนวนรอบเกลียว  
+  const loops = Math.max(2, Math.ceil(slots.length / 6) + 1);  
+  const points = 250;  
+  
+  ctxSpiral.lineWidth = 6;  
+  ctxSpiral.strokeStyle = '#ff8a8a';  
+  ctxSpiral.lineJoin = 'round';  
+  ctxSpiral.lineCap = 'round';  
+  
+  const startAngle = -Math.PI / 2;  
+  const endAngle = startAngle + loops * Math.PI * 2;  
+  const spacing = 1.2; // ยิ่งมาก เกลียวยิ่งห่าง
+  
+  ctxSpiral.beginPath();  
+  for (let i = 0; i <= points; i++) {  
+    const t = i / points;  
+    const ang = startAngle + (endAngle - startAngle) * t;  
+    const r = maxRadius * t * spacing * 0.71 ; // แทนที่ r = maxRadius * t * 0.85 // คูณ 0.85 ให้เกลียวสั้นลงอีก  
+    const x = cx + Math.cos(ang) * r;  
+    const y = cy + Math.sin(ang) * r;  
+    if (i === 0) ctxSpiral.moveTo(x, y);  
+    else ctxSpiral.lineTo(x, y);  
+  }  
+  ctxSpiral.stroke();  
+  
+  // จุดปลายเกลียว (ปลายขาว)  
+  const tipAng = endAngle;  
+  const tipR = maxRadius * 0.85;  
+  const tipX = cx + Math.cos(tipAng) * tipR;  
+  const tipY = cy + Math.sin(tipAng) * tipR;  
+  ctxSpiral.beginPath();  
+  ctxSpiral.fillStyle = '#ffffff';  
+  ctxSpiral.arc(tipX, tipY, 8, 0, Math.PI * 2);  
+  ctxSpiral.fill();  
+}  
+  
+/* ---------- mapping sectors and target ---------- */  
+function sectorCenterDeg(index){
+  const sector = 360 / slots.length;
+  const centerDeg = (-0 + index*sector + sector/2 + 360) % 360;
+  const offset = rand(-3,5);
+  return centerDeg + offset;
+}
+  
+/* ---------- pick target uniformly ---------- */  
+function pickTargetIndex(){  
+  return Math.floor(Math.random()*slots.length);  
+}  
+  
+/* ---------- render spiral rotation: rotate spiral canvas by deg -----  
+ We will rotate the spiral canvas around center by CSS transform (rotate(deg)),  
+ but spiral canvas drawn such that tip is at angle -90 (top) when rotation=0.  
+ Rotating by 'deg' makes tip at angle (-90 + deg) relative to canvas; to align with sectorCenterDeg,  
+ we simply rotate to (sectorCenterDeg - (-90))? To keep consistent we set:  
+ - We treat globalAngle degrees as added rotation to spiral. When globalAngle==sectorCenterDeg+90? To avoid confusion, we will compute finalRotationDeg such that tip ends at sectorCenterDeg.  
+ Since tip initial angle = -90, rotating by (targetDeg - (-90)) = targetDeg + 90 aligns tip to targetDeg.  
+ But simpler: set initial spiral drawn with tip at -90; if we rotate spiral by R degrees, tip is at (-90 + R).  
+ So to place tip at targetDeg, R = targetDeg + 90.  
+ ------------------------------------------------------------------*/  
+function renderSpiralRotation(rotationDeg){  
+  // use CSS transform to rotate spiral canvas and sprite for crispness  
+  spiralCanvas.style.transform = `rotate(${rotationDeg}deg)`;
+  // also position sprite so its bottom (transform-origin) lies near tip  
+  // compute tip position to place sprite bottom  
+  const stageRect = stage.getBoundingClientRect();  
+  const cx = stageRect.left + stageRect.width/2;  
+  const cy = stageRect.top + stageRect.height/2;  
+  const radius = Math.min(stageRect.width, stageRect.height)/2;  
+  // tip angle (deg) = -90 + rotationDeg  
+  const tipDeg = -90 + rotationDeg;  
+  const rad = (tipDeg)*Math.PI/180;  
+  const tipX = cx + Math.cos(rad)* (radius - 8);  
+  const tipY = cy + Math.sin(rad)* (radius - 8);  
+  // place sprite bottom center at tipX, tipY  
+    
+}  
+
+ 
+/* ---------- spin behavior: chaotic -> settle to target ---------- */  
+function spinSequence(){  
+  if(spinning) return;  
+  spinning = true;  
+  spinBtn.disabled = true;  
+  backBtn.disabled = true;  
+  statusEl.textContent = 'สุ่ม...';  
+  
+  const targetIndex = pickTargetIndex();
+const targetDeg = sectorCenterDeg(targetIndex) - 90; // ชดเชยมุมปลายเกลียว // degree where tip should point when done  
+  
+  // chaotic phase: random duration, jittery angular velocity with possible reversals  
+  const chaoticDuration = rand(800,1800);  
+  const chaoticStart = performance.now();  
+  let lastTime = chaoticStart;  
+  // initial angular velocity deg/sec  
+  let angVel = rand(700,1600) * (Math.random()<0.5?1:-1);  
+  // we'll update globalAngle by angVel * dt/1000  
+  function chaotic(now){  
+    const dt = Math.max(0, now - lastTime)/1000;  
+    lastTime = now;  
+    // apply velocity  
+    globalAngle += angVel*dt;  
+    // small random acceleration/noise  
+    angVel += rand(-2200,2200)*dt*0.2;  
+    // damping prevent runaway  
+    angVel *= 0.995;  
+    // occasional random flip  
+    if(Math.random() < 0.02) angVel *= -1;  
+    renderSpiralRotation(globalAngle);  
+    if(now - chaoticStart < chaoticDuration){  
+      animId = requestAnimationFrame(chaotic);  
+    } else {  
+      cancelAnimationFrame(animId);  
+      // settle phase  
+      settleToTarget(globalAngle, angVel, targetDeg, targetIndex);  
+    }  
+  }  
+  animId = requestAnimationFrame(chaotic);  
+}  
+  
+function settleToTarget(currAngleDeg, currVel, targetDeg, targetIndex){
+  const extraSpins = Math.floor(rand(3,6)); // หมุนเพิ่มหลายรอบก่อนหยุด
+  const duration = rand(4000,6000);
+  
+  // ปลายเกลียวเริ่มที่มุม -90°
+  // หมุนจนปลายอยู่ที่ targetDeg => หมุนไป (targetDeg + 90) องศา (รวมกับรอบเพิ่ม)
+  const final = (extraSpins * 360) + targetDeg + 90;
+  
+  const start = performance.now();
+  const startAngle = currAngleDeg;
+
+  function frame(now){
+    const t = clamp((now - start) / duration, 0, 1);
+    const eased = easeOutCubic(t);
+    globalAngle = startAngle + (final - startAngle) * eased;
+    renderSpiralRotation(globalAngle);
+    if(t < 1) animId = requestAnimationFrame(frame);
+    else spinningDone(targetIndex);
+  }
+  animId = requestAnimationFrame(frame);
+}
+
+function spinningDone(idx){  
+  spinning = false;  
+  spinBtn.disabled = false;  
+  backBtn.disabled = false;  
+  statusEl.textContent = 'หยุดแล้ว';  
+
+  showPopup(slots[idx], idx); // ส่ง index ตรง ๆ
+
+  flashSector(idx);
+}
+  
+/* flash highlight */  
+function flashSector(idx){  
+  const W = wheelCanvas.width, H = wheelCanvas.height;  
+  const cx = W/2, cy = H/2;  
+  const radius = Math.min(W,H)/2 - 20;  
+  const sectorDeg = 360/slots.length;  
+  const start = deg2rad(-90 + idx*sectorDeg);  
+  const end = deg2rad(-90 + (idx+1)*sectorDeg);  
+  let a = 0.9;  
+  function step(){  
+    ctxWheel.save();  
+    ctxWheel.translate(cx,cy);  
+    ctxWheel.beginPath();  
+    ctxWheel.moveTo(0,0);  
+    ctxWheel.arc(0,0,radius,start,end);  
+    ctxWheel.closePath();  
+    ctxWheel.fillStyle = `rgba(255,211,59,${a})`;  
+    ctxWheel.fill();  
+    ctxWheel.restore();  
+    a -= 0.06;  
+    if(a>0) requestAnimationFrame(step);  
+    else drawWheelStatic();  
+  }  
+  step();  
+}  
+  
+/* ---------- UI bindings ---------- */  
+spinBtn.addEventListener('click', ()=>{ if(!spinning) spinSequence(); });  
+backBtn.addEventListener('click', ()=>{ /* handled above */ });  
+  
+/* init */  
+drawWheelStatic();  
+drawSpiralStatic();  
+renderSlotInputs(); // initially empty  
+  
+  
+/* ---------- Pixel-style popup center wheel ---------- */
+function showPopup(text){
+  const popup = document.createElement('div');
+  popup.textContent = ` It's ${text}!`; // ข้อความกวน ๆ อังกฤษ
+  popup.style.position = 'absolute';
+  popup.style.top = '50%';
+  popup.style.left = '50%';
+  popup.style.transform = 'translate(-50%,-50%) scale(0)';
+  popup.style.background = 'var(--panel)';
+  popup.style.border = '4px solid #ffd43b'; // กรอบพิกเซลสี accent
+  // popup ปกติ
+popup.style.padding = '24px 36px';  // เพิ่มจาก 16px 24px
+popup.querySelectorAll('button').forEach(btn=>{
+  btn.style.padding = '6px 12px';   // เพิ่มจาก 4px 8px
+  btn.style.margin = '0 4px';       // เพิ่มช่องว่างเล็ก ๆ
+});
+  popup.style.color = 'var(--accent)';
+  popup.style.fontFamily = '"Press Start 2P", monospace'; // pixel font
+  popup.style.fontSize = '12px';
+  popup.style.textAlign = 'center';
+  popup.style.borderRadius = '0'; // ให้เป็นพิกเซลตรง ๆ
+  popup.style.zIndex = 10;
+  popup.style.boxShadow = '0 0 0 rgba(255,212,59,0.0)';
+  popup.style.pointerEvents = 'none';
+  popup.style.imageRendering = 'pixelated';
+  popup.style.transition = 'transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s';
+  popup.style.opacity = '1';
+
+  stage.appendChild(popup); // แสดงใน stage ตรงกลางวงล้อ
+
+  // animate in
+  requestAnimationFrame(()=>{
+    popup.style.transform = 'translate(-50%,-50%) scale(1.2)';
+  });
+
+  // bounce small
+  setTimeout(()=>{
+    popup.style.transform = 'translate(-50%,-50%) scale(1)';
+  },200);
+
+  // auto hide after 2.5s
+  setTimeout(()=>{
+    popup.style.transform = 'translate(-50%,-50%) scale(0)';
+    popup.style.opacity = '0';
+    setTimeout(()=>popup.remove(),300);
+  },5000);
+}
+  
+/* ---------- เพิ่มปุ่มสลับช่องอัตโนมัติ ---------- */
+const shuffleBtn = document.createElement('button');
+shuffleBtn.textContent = 'สลับช่องอัตโนมัติ';
+shuffleBtn.className = 'btn-ghost';
+shuffleBtn.style.marginLeft = '8px';
+document.querySelector('.panel .row').appendChild(shuffleBtn);
+
+shuffleBtn.addEventListener('click', () => {
+  if(slots.length < 2) return;
+  for(let i = slots.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [slots[i], slots[j]] = [slots[j], slots[i]];
+  }
+  renderSlotInputs();
+});
+
+ function showDeleteConfirm(slot, onConfirm){
+  const popup = document.createElement('div');
+  popup.innerHTML = `
+    <div style="font-size:12px; font-weight:bold; text-align:center; margin-bottom:12px;">
+      ⚠️ ลบ "<span style='color:#ff6f59'>${slot.name}</span>" ?
+    </div>
+    <div style="display:flex; gap:8px; justify-content:center;">
+      <button id="yesBtn">ใช่</button>
+      <button id="noBtn">ไม่</button>
+    </div>
+  `;
+  Object.assign(popup.style,{
+    position:'absolute',
+    top:'50%',
+    left:'50%',
+    transform:'translate(-50%,-50%) scale(0)',
+    background:'#0e1624',
+    border:'3px solid #ff6f59',
+    borderRadius:'2px',
+    padding:'16px 20px',
+    color:'#ffd43b',
+    fontFamily:'"Press Start 2P", monospace',
+    zIndex:9999,
+    pointerEvents:'auto',
+    textAlign:'center',
+    boxShadow:'0 4px 10px rgba(0,0,0,0.5)',
+    transition:'transform 0.25s, opacity 0.25s',
+    opacity:'1',
+    maxWidth:'220px'
+  });
+  stage.appendChild(popup);
+  requestAnimationFrame(()=> popup.style.transform='translate(-50%,-50%) scale(1)');
+
+  popup.querySelectorAll('button').forEach(btn=>{
+    Object.assign(btn.style,{
+      fontFamily:'"Press Start 2P", monospace',
+      fontSize:'11px',
+      padding:'4px 10px',
+      border:'2px solid #ffd43b',
+      color:'#ffd43b',
+      background:'#061426',
+      cursor:'pointer',
+      transition:'all 0.15s',
+      borderRadius:'2px'
+    });
+    btn.addEventListener('mouseenter',()=>{btn.style.background='#ffd43b'; btn.style.color='#061021';});
+    btn.addEventListener('mouseleave',()=>{btn.style.background='#061426'; btn.style.color='#ffd43b';});
+  });
+
+  popup.querySelector('#yesBtn').addEventListener('click', ()=>{
+    onConfirm();
+    popup.remove();
+  });
+  popup.querySelector('#noBtn').addEventListener('click', ()=> popup.remove());
+}
+
+function showPopup(slot){
+  const popup = document.createElement('div');
+  popup.innerHTML = `
+    <div style="font-size:14px; font-weight:bold; text-align:center; margin-bottom:12px;">
+      🎉 <span style="color:#ffd43b">${slot.name}</span> ถูกเลือก!
+    </div>
+    <div style="display:flex; gap:8px; justify-content:center;">
+      <button id="nextBtn">ต่อไป</button>
+      <button id="delSlotBtn">ลบช่องนี้</button>
+    </div>
+  `;
+  Object.assign(popup.style,{
+    position:'absolute',
+    top:'50%',
+    left:'50%',
+    transform:'translate(-50%,-50%) scale(0)',
+    background:'#0e1624',
+    border:'3px solid #ffd43b',
+    borderRadius:'2px',
+    padding:'20px 24px',
+    color:'#ffd43b',
+    fontFamily:'"Press Start 2P", monospace',
+    zIndex:9999,
+    pointerEvents:'auto',
+    textAlign:'center',
+    boxShadow:'0 6px 12px rgba(0,0,0,0.5)',
+    transition:'transform 0.25s, opacity 0.25s',
+    opacity:'1',
+    maxWidth:'240px'
+  });
+  stage.appendChild(popup);
+  requestAnimationFrame(()=> popup.style.transform='translate(-50%,-50%) scale(1)');
+
+  popup.querySelectorAll('button').forEach(btn=>{
+    Object.assign(btn.style,{
+      fontFamily:'"Press Start 2P", monospace',
+      fontSize:'11px',
+      padding:'4px 10px',
+      border:'2px solid #ffd43b',
+      color:'#ffd43b',
+      background:'#061426',
+      cursor:'pointer',
+      transition:'all 0.15s',
+      borderRadius:'2px'
+    });
+    btn.addEventListener('mouseenter',()=>{btn.style.background='#ffd43b'; btn.style.color='#061021';});
+    btn.addEventListener('mouseleave',()=>{btn.style.background='#061426'; btn.style.color='#ffd43b';});
+  });
+
+  popup.querySelector('#nextBtn').addEventListener('click', ()=> popup.remove());
+  popup.querySelector('#delSlotBtn').addEventListener('click', ()=>{  
+    const idx = slots.indexOf(slot);
+    if(idx !== -1){
+      showDeleteConfirm(slot, ()=>{
+        slots.splice(idx,1);
+        renderSlotInputs();
+        drawWheelStatic();
+        drawSpiralStatic();
+        popup.remove();
+      });
+    }
+  });
+}
+  
+  </script>  
+ 
+<footer style="
+    width:100%;
+    text-align:center;
+    background:var(--panel);
+    border-top:5px solid #ffd43b;
+    padding:20px 0 12px; /* เพิ่ม top padding ให้แท่งไฟไม่ทับข้อความ */
+    font-family:'Press Start 2P', monospace;
+    font-size:12px;
+    color:#ffd43b;
+    position:relative;
+    overflow:hidden;
+">
+  <!-- แท่งไฟ neon -->
+  <span style="
+      position:absolute;
+      top:0; left:0;
+      width:100%; height:5px;
+      background: linear-gradient(90deg, rgba(255,212,59,0) 0%, #ffd43b 50%, rgba(255,212,59,0) 100%);
+      box-shadow: 0 0 12px #ffd43b, 0 0 24px #ffd43b;
+      animation: neonPing 2s ease-in-out infinite alternate;
+  "></span>
+
+  <!-- ข้อความ footer -->
+  <span style="position:relative; z-index:1;">
+    © 2025 SPIN X • By Nong Q
+  </span>
+</footer>
+
+<style>
+@keyframes neonPing {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
+}
+</style>
+</body>  
+</html>
